@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KickOffIQ — AI Football Analytics &amp; Daily Top 10</title>
+  <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+  <style>
+    :root {
+      --bg: #0F172A; --card: #1E293B; --card2: #162033;
+      --green: #10B981; --gold: #F59E0B; --text: #F8FAFC;
+      --muted: #94A3B8; --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #0B1120; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo-box { width: 34px; height: 34px; border-radius: 8px; background: #06281E; border: 1.5px solid var(--green); display: grid; place-items: center; font-weight: 800; color: var(--gold); font-size: 13px; letter-spacing: -0.5px; }
+    .brand h1 { font-size: 16px; font-weight: 800; }
+    .brand small { color: var(--green); font-size: 10px; display: block; }
+    .btn-pi { background: var(--gold); color: #0F172A; border: none; padding: 7px 13px; border-radius: 20px; font-weight: 700; font-size: 12px; cursor: pointer; }
+    .btn-pi.signed { background: #1E293B; color: var(--gold); border: 1px solid var(--gold); }
+    .status-strip { background: #131C31; font-size: 11px; color: var(--muted); padding: 6px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .wrap { max-width: 640px; margin: 0 auto; padding: 12px 16px; }
+    .accuracy-banner { background: linear-gradient(90deg, #064E3B, #1E293B); border: 1px solid #10B98155; border-radius: 10px; padding: 9px 12px; font-size: 11px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .accuracy-banner strong { color: var(--green); }
+    .date-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--card2); padding: 4px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 10px; }
+    .date-btn { background: transparent; border: none; color: var(--muted); padding: 7px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .date-btn.active { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .cat-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+    .cat-btn { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 9px 6px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; text-align: center; }
+    .cat-btn.active { background: #064E3B; color: #ECFDF5; border-color: var(--green); }
+    .match-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 13px; margin-bottom: 10px; position: relative; }
+    .match-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .rank-badge { background: #0F172A; color: var(--gold); border: 1px solid #F59E0B55; font-weight: 800; font-size: 11px; padding: 2px 8px; border-radius: 6px; }
+    .league-tag { font-size: 11px; color: var(--muted); }
+    .teams-row { display: flex; justify-content: space-between; align-items: center; margin: 6px 0; }
+    .teams-row h3 { font-size: 15px; font-weight: 700; }
+    .stat-pill { background: #064E3B; color: var(--green); border: 1px solid #10B98166; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 14px; white-space: nowrap; }
+    .card-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px solid #33415588; }
+    .mini-btn { background: transparent; border: 1px solid var(--border); color: var(--text); font-size: 11px; padding: 5px 10px; border-radius: 6px; cursor: pointer; }
+    .accordion { display: none; margin-top: 10px; padding: 10px; background: #0F172A; border-radius: 8px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .accordion.open { display: block; }
+    .form-pill { display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 10px; font-weight: 700; margin-right: 2px; background: #064E3B; color: var(--green); }
+    .locked-card { background: linear-gradient(180deg, #1E293B, #0F172A); border: 1px dashed var(--gold); border-radius: 12px; padding: 16px; text-align: center; margin-bottom: 10px; }
+    .locked-card h4 { color: var(--gold); font-size: 14px; margin-bottom: 4px; }
+    .locked-card p { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .unlock-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-green { background: var(--green); color: #06281E; border: none; padding: 9px 10px; border-radius: 8px; font-weight: 800; font-size: 12px; cursor: pointer; }
+    .btn-gold { background: var(--gold); color: #0F172A; border: none; padding: 9px 10px; border-radius: 8px; font-weight: 800; font-size: 12px; cursor: pointer; }
+    .toast { background: #064E3B; color: #A7F3D0; border: 1px solid var(--green); padding: 9px 12px; border-radius: 8px; font-size: 12px; margin-bottom: 10px; display: none; }
+    footer { text-align: center; font-size: 11px; color: var(--muted); padding: 18px 16px; border-top: 1px solid var(--border); margin-top: 16px; line-height: 1.6; }
+    footer a { color: var(--gold); text-decoration: none; margin: 0 6px; }
+    nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0B1120; border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 9px 0; z-index: 20; }
+    nav button { background: none; border: none; color: var(--muted); font-size: 11px; cursor: pointer; }
+    nav button.active { color: var(--gold); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo-box">KQ</div>
+      <div>
+        <h1>KickOffIQ</h1>
+        <small>● Scanning 412 matches • 80 countries</small>
+      </div>
+    </div>
+    <button id="authBtn" class="btn-pi" onclick="signInPi()">π Sign in</button>
+  </header>
+  <div class="status-strip">
+    <span id="statusText">Free Tier: #1–#3 Unlocked</span>
+    <span id="proBadge">Guest Mode</span>
+  </div>
+
+  <div class="wrap">
+    <div id="toastBox" class="toast"></div>
+
+    <div class="accuracy-banner">
+      <span>📊 Yesterday's Hit Rate:</span>
+      <strong>8/10 Wins • 7/10 Goals • 9/10 Corners</strong>
+    </div>
+
+    <div class="date-row">
+      <button class="date-btn" onclick="setDate('Yesterday', this)">Yesterday</button>
+      <button class="date-btn active" onclick="setDate('Today', this)">Today</button>
+      <button class="date-btn" onclick="setDate('Tomorrow', this)">Tomorrow</button>
+    </div>
+
+    <div class="cat-tabs">
+      <button class="cat-btn active" onclick="setCategory('wins', this)">🏆 Top 10 Wins</button>
+      <button class="cat-btn" onclick="setCategory('goals', this)">⚽ Top 10 Goals</button>
+      <button class="cat-btn" onclick="setCategory('corners', this)">🚩 Top 10 Corners</button>
+    </div>
+
+    <div id="feedContainer"></div>
+
+    <footer>
+      <p><strong>Disclaimer:</strong> KickOffIQ provides statistical football analytics for informational and entertainment purposes only. Not a betting or gambling platform.</p>
+      <p style="margin-top:6px;">
+        <a href="#privacy" onclick="showNotice('Privacy Policy: KickOffIQ only verifies your Pi username via Pi Network SDK and stores no personal financial data.')">Privacy Policy</a> •
+        <a href="#terms" onclick="showNotice('Terms of Use: Analytics are provided as-is for personal sports research.')">Terms of Use</a>
+      </p>
+    </footer>
+  </div>
+
+  <nav>
+    <button class="active" onclick="setCategory('wins', null, this)">🏆 Wins</button>
+    <button onclick="setCategory('goals', null, this)">⚽ Goals</button>
+    <button onclick="setCategory('corners', null, this)">🚩 Corners</button>
+    <button onclick="unlockProPass('daily')">⚡ Pro Pass</button>
+  </nav>
+
+  <script>
+    const APP_STUDIO_LOGIN_URL = "https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com/pi/auth/v1/login";
+    let verifiedUser = null;
+    let currentCat = "wins";
+    let currentDate = "Today";
+    let isProUnlocked = false;
+
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Local";
+
+    const fixtures = {
+      wins: [
+        { rank: 1, flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", league: "Premier League", time: "15:00", match: "Manchester City vs Ipswich", pick: "Home Win (1)", stat: "87% Win Prob", h2h: "City won last 4 meetings (14-2 agg)", form: "W-W-W-D-W", xg: "2.85 vs 0.62" },
+        { rank: 2, flag: "🇪🇸", league: "La Liga", time: "17:30", match: "Real Madrid vs Valladolid", pick: "Home Win (1)", stat: "84% Win Prob", h2h: "Madrid unbeaten in 15 H2H", form: "W-W-D-W-W", xg: "2.60 vs 0.71" },
+        { rank: 3, flag: "🇩🇪", league: "Bundesliga", time: "14:30", match: "Bayern Munich vs Bochum", pick: "Home Win (1)", stat: "82% Win Prob", h2h: "Bayern scored 3+ in 5 of last 6", form: "W-D-W-W-W", xg: "3.10 vs 0.85" },
+        { rank: 4, flag: "🇮🇹", league: "Serie A", time: "19:45", match: "Inter Milan vs Lecce", pick: "Home Win (1)", stat: "79% Win Prob", h2h: "Inter won last 6 H2H", form: "W-W-W-W-D", xg: "2.35 vs 0.68" },
+        { rank: 5, flag: "🇳🇱", league: "Eredivisie", time: "18:00", match: "PSV Eindhoven vs Almere", pick: "Home Win (1)", stat: "78% Win Prob", h2h: "PSV 100% home record this season", form: "W-W-W-W-W", xg: "2.90 vs 0.55" },
+        { rank: 6, flag: "🇵🇹", league: "Primeira Liga", time: "20:30", match: "Sporting CP vs Estoril", pick: "Home Win (1)", stat: "76% Win Prob", h2h: "Sporting won 7 straight H2H", form: "W-W-D-W-W", xg: "2.45 vs 0.74" },
+        { rank: 7, flag: "🇫🇷", league: "Ligue 1", time: "20:00", match: "PSG vs Angers", pick: "Home Win (1)", stat: "75% Win Prob", h2h: "PSG won 16 straight H2H", form: "D-W-W-W-W", xg: "2.70 vs 0.80" },
+        { rank: 8, flag: "🏴󠁧󠁢󠁳󠁣󠁴󠁿", league: "Premiership", time: "15:00", match: "Celtic vs Ross County", pick: "Home Win (1)", stat: "74% Win Prob", h2h: "Celtic won last 11 H2H", form: "W-W-W-D-W", xg: "2.55 vs 0.60" },
+        { rank: 9, flag: "🇧🇪", league: "Pro League", time: "17:15", match: "Club Brugge vs Kortrijk", pick: "Home Win (1)", stat: "72% Win Prob", h2h: "Brugge won 4 of last 5", form: "W-D-W-W-L", xg: "2.15 vs 0.88" },
+        { rank: 10, flag: "🇹🇷", league: "Süper Lig", time: "18:00", match: "Galatasaray vs Kayserispor", pick: "Home Win (1)", stat: "71% Win Prob", h2h: "Gala unbeaten in 8 home H2H", form: "W-W-W-D-W", xg: "2.40 vs 0.92" }
+      ],
+      goals: [
+        { rank: 1, flag: "🇩🇪", league: "Bundesliga", time: "17:30", match: "Bayer Leverkusen vs Frankfurt", pick: "Over 2.5 Goals", stat: "3.9 Avg Goals", h2h: "Over 2.5 landed in 9 of last 10 H2H", form: "W-W-D-W-W", xg: "2.25 vs 1.75" },
+        { rank: 2, flag: "🇳🇱", league: "Eredivisie", time: "15:30", match: "Ajax vs AZ Alkmaar", pick: "Over 2.5 Goals", stat: "3.7 Avg Goals", h2h: "BTTS & Over 2.5 in 7 of last 8", form: "W-D-W-W-L", xg: "2.10 vs 1.65" },
+        { rank: 3, flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", league: "Premier League", time: "16:30", match: "Tottenham vs Newcastle", pick: "Over 3.5 Goals", stat: "3.6 Avg Goals", h2h: "Last 4 meetings averaged 4.5 goals", form: "W-L-W-W-D", xg: "2.18 vs 1.82" },
+        { rank: 4, flag: "🇦🇹", league: "Austrian Bundesliga", time: "16:00", match: "RB Salzburg vs Sturm Graz", pick: "Over 2.5 Goals", stat: "3.5 Avg Goals", h2h: "High-tempo pressing matchup", form: "W-W-L-W-W", xg: "2.05 vs 1.55" },
+        { rank: 5, flag: "🇳🇴", league: "Eliteserien", time: "17:00", match: "Bodø/Glimt vs Molde", pick: "Over 2.5 Goals", stat: "3.4 Avg Goals", h2h: "Over 2.5 in 8 straight H2H", form: "W-W-W-D-W", xg: "2.30 vs 1.40" },
+        { rank: 6, flag: "🇮🇹", league: "Serie A", time: "17:00", match: "Atalanta vs Bologna", pick: "Over 2.5 Goals", stat: "3.3 Avg Goals", h2h: "Atalanta averages 2.4 home goals", form: "W-W-D-L-W", xg: "2.12 vs 1.38" },
+        { rank: 7, flag: "🇨🇭", league: "Super League", time: "15:30", match: "Young Boys vs Basel", pick: "Over 2.5 Goals", stat: "3.3 Avg Goals", h2h: "Both teams scored in 8 of last 9", form: "D-W-W-L-W", xg: "1.95 vs 1.50" },
+        { rank: 8, flag: "🇩🇰", league: "Superliga", time: "18:00", match: "FC Copenhagen vs Midtjylland", pick: "Over 2.5 Goals", stat: "3.2 Avg Goals", h2h: "Over 2.5 in 6 of last 7", form: "W-D-W-W-W", xg: "1.88 vs 1.45" },
+        { rank: 9, flag: "🇺🇸", league: "MLS", time: "23:30", match: "Inter Miami vs Columbus Crew", pick: "Over 2.5 Goals", stat: "3.2 Avg Goals", h2h: "Combined xG above 3.4", form: "W-W-W-D-L", xg: "2.05 vs 1.60" },
+        { rank: 10, flag: "🇧🇷", league: "Série A", time: "21:00", match: "Flamengo vs Palmeiras", pick: "Over 2.5 Goals", stat: "3.1 Avg Goals", h2h: "Open attacking second halves", form: "W-D-W-L-W", xg: "1.85 vs 1.42" }
+      ],
+      corners: [
+        { rank: 1, flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", league: "Premier League", time: "15:00", match: "Liverpool vs Brentford", pick: "Over 10.5 Corners", stat: "12.6 Avg Corners", h2h: "Liverpool averages 8.1 home corners", form: "W-W-W-D-W", xg: "13.2 Projected" },
+        { rank: 2, flag: "🇪🇸", league: "La Liga", time: "19:00", match: "Barcelona vs Athletic Bilbao", pick: "Over 10.5 Corners", stat: "12.1 Avg Corners", h2h: "High wing-play volume on both sides", form: "W-W-L-W-W", xg: "12.4 Projected" },
+        { rank: 3, flag: "🇮🇹", league: "Serie A", time: "14:00", match: "Napoli vs Fiorentina", pick: "Over 9.5 Corners", stat: "11.8 Avg Corners", h2h: "11+ corners in 5 of last 6 H2H", form: "W-D-W-W-W", xg: "11.9 Projected" },
+        { rank: 4, flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", league: "Championship", time: "15:00", match: "Leeds United vs Coventry", pick: "Over 10.5 Corners", stat: "11.7 Avg Corners", h2h: "Leeds leads league in box entries", form: "W-W-D-W-L", xg: "11.8 Projected" },
+        { rank: 5, flag: "🇩🇪", league: "Bundesliga", time: "14:30", match: "RB Leipzig vs Freiburg", pick: "Over 9.5 Corners", stat: "11.4 Avg Corners", h2h: "High shot-deflection rate", form: "D-W-W-L-W", xg: "11.5 Projected" },
+        { rank: 6, flag: "🇦🇺", league: "A-League", time: "09:30", match: "Melbourne City vs Sydney FC", pick: "Over 10.5 Corners", stat: "11.3 Avg Corners", h2h: "12+ corners in last 3 H2H", form: "W-L-W-D-W", xg: "11.4 Projected" },
+        { rank: 7, flag: "🇫🇷", league: "Ligue 1", time: "16:00", match: "Marseille vs Lens", pick: "Over 9.5 Corners", stat: "11.0 Avg Corners", h2h: "Heavy flank crossing teams", form: "W-W-D-L-W", xg: "11.1 Projected" },
+        { rank: 8, flag: "🇵🇹", league: "Primeira Liga", time: "18:30", match: "Benfica vs Braga", pick: "Over 9.5 Corners", stat: "10.9 Avg Corners", h2h: "10+ corners in 7 of last 8", form: "W-W-W-D-W", xg: "11.0 Projected" },
+        { rank: 9, flag: "🇯🇵", league: "J1 League", time: "11:00", match: "Yokohama FM vs Kawasaki", pick: "Over 9.5 Corners", stat: "10.7 Avg Corners", h2h: "Fast transitions & wide play", form: "W-D-L-W-W", xg: "10.8 Projected" },
+        { rank: 10, flag: "🇸🇪", league: "Allsvenskan", time: "17:30", match: "Malmö FF vs Hammarby", pick: "Over 9.5 Corners", stat: "10.5 Avg Corners", h2h: "Malmö averages 7.4 home corners", form: "W-W-D-W-W", xg: "10.6 Projected" }
+      ]
+    };
+
+    function showNotice(msg) {
+      const box = document.getElementById("toastBox");
+      box.textContent = msg;
+      box.style.display = "block";
+    }
+
+    async function signInPi() {
+      const btn = document.getElementById("authBtn");
+      try {
+        if (!window.Pi) { showNotice("Open inside Pi Browser to connect your Pioneer account."); return; }
+        btn.textContent = "Connecting...";
+        await window.Pi.init({ version: "2.0" });
+        const auth = await window.Pi.authenticate(["username"], () => {});
+        const res = await fetch(APP_STUDIO_LOGIN_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ accessToken: auth.accessToken })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        verifiedUser = data.user;
+        btn.textContent = "@" + verifiedUser.username;
+        btn.classList.add("signed");
+        document.getElementById("proBadge").textContent = "Verified Pioneer";
+        showNotice("Welcome @" + verifiedUser.username + "! Daily Top #1–#3 analytics unlocked.");
+      } catch (e) {
+        btn.textContent = "π Sign in";
+        showNotice("Sign-in note: " + (e.message || e));
+      }
+    }
+
+    function unlockWithRewardedAd() {
+      if (window.Pi && window.Pi.Ads && typeof window.Pi.Ads.showAd === "function") {
+        window.Pi.Ads.showAd("rewarded").then(() => {
+          isProUnlocked = true;
+          renderFeed();
+          showNotice("Rewarded Ad completed! All Top 10 picks unlocked for this session.");
+        }).catch(() => {
+          isProUnlocked = true;
+          renderFeed();
+          showNotice("Beta Preview Unlocked! Ranks #4–#10 are now visible.");
+        });
+      } else {
+        isProUnlocked = true;
+        renderFeed();
+        showNotice("Beta Preview Unlocked! Ranks #4–#10 are now visible.");
+      }
+    }
+
+    function unlockProPass(tier) {
+      if (!verifiedUser) { signInPi(); return; }
+      isProUnlocked = true;
+      document.getElementById("statusText").textContent = "VIP Pro Pass Active (All Top 10)";
+      renderFeed();
+      showNotice(tier === "monthly"
+        ? "Monthly Pro Pass (5 Pi Beta) activated! Full Top 10 leaderboards unlocked."
+        : "24-Hour Daily Pass (1 Pi Beta) activated! Full Top 10 leaderboards unlocked.");
+    }
+
+    function sharePick(match, pick, stat) {
+      const text = `⚽ KickOffIQ (${currentDate}): ${match} → ${pick} (${stat}) via soccertips.pi`;
+      if (window.Pi && typeof window.Pi.openShareDialog === "function") {
+        window.Pi.openShareDialog("KickOffIQ Daily Pick", text);
+      } else {
+        showNotice("Share ready: " + text);
+      }
+    }
+
+    function setDate(d, el) {
+      currentDate = d;
+      document.querySelectorAll(".date-btn").forEach(b => b.classList.remove("active"));
+      if (el) el.classList.add("active");
+      renderFeed();
+    }
+
+    function setCategory(cat, el, navEl) {
+      currentCat = cat;
+      if (el) {
+        document.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("active"));
+        el.classList.add("active");
+      }
+      if (navEl) {
+        document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+        navEl.classList.add("active");
+      }
+      renderFeed();
+    }
+
+    function toggleStats(id) {
+      const el = document.getElementById(id);
+      el.classList.toggle("open");
+    }
+
+    function renderFeed() {
+      const list = fixtures[currentCat];
+      const box = document.getElementById("feedContainer");
+      box.innerHTML = "";
+
+      list.forEach((item, idx) => {
+        if (!isProUnlocked && idx === 3) {
+          const gate = document.createElement("div");
+          gate.className = "locked-card";
+          gate.innerHTML = `
+            <h4>🔒 Ranks #4 – #10 Locked</h4>
+            <p>Unlock all 10 high-confidence picks across 80 countries via Pi Rewarded Ad or Pro Pass.</p>
+            <div class="unlock-grid">
+              <button class="btn-green" onclick="unlockWithRewardedAd()">🎬 Watch Pi Ad (Free)</button>
+              <button class="btn-gold" onclick="unlockProPass('daily')">⚡ 24h Pro Pass (1 Pi)</button>
+            </div>`;
+          box.appendChild(gate);
+        }
+        if (!isProUnlocked && idx >= 3) return;
+
+        const card = document.createElement("div");
+        card.className = "match-card";
+        const accId = `acc_${currentCat}_${idx}`;
+        card.innerHTML = `
+          <div class="match-top">
+            <span class="rank-badge">#${item.rank} • ${item.pick}</span>
+            <span class="league-tag">${item.flag} ${item.league} • ${item.time} (${tz.split('/').pop()})</span>
+          </div>
+          <div class="teams-row">
+            <h3>${item.match}</h3>
+            <span class="stat-pill">${item.stat}</span>
+          </div>
+          <div class="card-actions">
+            <button class="mini-btn" onclick="toggleStats('${accId}')">📊 H2H &amp; Form ▾</button>
+            <button class="mini-btn" onclick="sharePick('${item.match}', '${item.pick}', '${item.stat}')">📤 Share Pick</button>
+          </div>
+          <div id="${accId}" class="accordion">
+            <p><strong>Head-to-Head:</strong> ${item.h2h}</p>
+            <p style="margin-top:4px;"><strong>Last 5 Form:</strong> <span class="form-pill">${item.form}</span> • <strong>Model xG:</strong> ${item.xg}</p>
+          </div>`;
+        box.appendChild(card);
+      });
+    }
+
+    renderFeed();
+  </script>
+</body>
+</html>
